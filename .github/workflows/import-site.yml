@@ -1,0 +1,39 @@
+name: Import verified site files
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/import-site.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  import:
+    if: github.repository == 'aihuangtaoduanju/aihuangtaoduanju.github.io' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Copy verified public files into an empty site
+        shell: bash
+        run: |
+          set -euo pipefail
+          files=(index.html publish.js publish.css logo.png favicon.ico 1.png)
+          for f in "${files[@]}"; do
+            if [[ -e "$f" || -L "$f" ]]; then echo 'Already initialized, nothing changed.'; exit 0; fi
+          done
+          rev=9c875d4eb3d376a7e167853ba5e62faf6a801d7a
+          curl --proto '=https' --fail --silent --show-error --retry 2 --max-time 60 "https://codeload.github.com/huangtaodj/huangtaodj.github.io/zip/$rev" -o "$RUNNER_TEMP/site.zip"
+          for f in "${files[@]}"; do
+            unzip -p "$RUNNER_TEMP/site.zip" "huangtaodj.github.io-$rev/$f" > "$f"
+          done
+          sha256sum -c <<'CHECKS'
+          ee3e84915c3c9bd7bc0048822ab3788115b3688cc01e92f54a38fd53b8b09256  index.html
+          4e78e3d54614d48d92fe0889d64373de61af6611388aacbeb9f760512e7c86cc  publish.js
+          1444618f14031dbd1a802435fd321944138661295129a945024d70a4486d0f7c  publish.css
+          565ddd77052f62b62938b7032910c1f5a165d0a7a45ef753516b8373b2480183  logo.png
+          301404b74cf64da6aefeac10491336ca65c1632f5ea63e6878adb141a0aad422  favicon.ico
+          ec108c843b922de21e6f266e8949d41b0d78d363e483a9e91e0ca21d7e574dfb  1.png
+          CHECKS
+          git add -- "${files[@]}"
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Import six verified static files'
+          git push origin HEAD:main
