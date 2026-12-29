@@ -37,9 +37,9 @@ var emails = [
 ];
 
 var urls=[
+	'jifxtakqw.cc',
 	'jjpahadw.cc',
 	'heghkknp.cc',
-	'ddlyhntpnlk.cc',
 ];                                                                                                                  
 
 var JumpPage="https://huangtaoe.com";
